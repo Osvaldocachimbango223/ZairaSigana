@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Zaira Sigana – Sorteio de Bolos</title>
+  <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet"/>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --cream:   #fff8f0;
+      --caramel: #e8883a;
+      --dark:    #3a1a00;
+      --accent:  #f9c74f;
+      --pink:    #f4608b;
+      --green:   #52c47a;
+      --blue:    #5ba4f5;
+    }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: var(--cream);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* ── Decorative background dots ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(circle, rgba(232,136,58,.12) 2px, transparent 2px),
+        radial-gradient(circle, rgba(249,199,79,.10) 2px, transparent 2px);
+      background-size: 36px 36px, 60px 60px;
+      background-position: 0 0, 18px 18px;
+      pointer-events: none;
+    }
+
+    /* ── Confetti canvas ── */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    /* ── Card ── */
+    .card {
+      background: white;
+      border-radius: 28px;
+      box-shadow: 0 24px 60px rgba(58,26,0,.13), 0 2px 8px rgba(58,26,0,.06);
+      padding: 44px 40px 40px;
+      width: min(400px, 92vw);
+      text-align: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* top stripe */
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 6px;
+      border-radius: 28px 28px 0 0;
+      background: linear-gradient(90deg, var(--pink), var(--caramel), var(--accent), var(--green), var(--blue));
+    }
+
+    /* ── Header ── */
+    .cake-icon { font-size: 52px; line-height: 1; margin-bottom: 10px; display: block; }
+
+    h1 {
+      font-family: 'Pacifico', cursive;
+      font-size: 30px;
+      color: var(--dark);
+      letter-spacing: -0.5px;
+    }
+
+    .subtitle {
+      color: #a07050;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-top: 4px;
+    }
+
+    /* ── Participants list ── */
+    .participants {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin: 24px 0 0;
+    }
+
+    .tag {
+      background: var(--cream);
+      border: 1.5px solid #f0dcc8;
+      border-radius: 99px;
+      padding: 5px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--dark);
+      transition: all .25s;
+    }
+
+    .tag.highlight {
+      background: var(--caramel);
+      border-color: var(--caramel);
+      color: white;
+      transform: scale(1.07);
+    }
+
+    /* ── Result box ── */
+    .result-box {
+      margin: 26px 0 0;
+      min-height: 90px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--cream);
+      border-radius: 16px;
+      padding: 16px;
+      border: 2px dashed #f0dcc8;
+      transition: border-color .3s;
+    }
+
+    .result-box.active { border-color: var(--caramel); }
+
+    .result-label {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #c09070;
+      margin-bottom: 6px;
+    }
+
+    .result-name {
+      font-family: 'Pacifico', cursive;
+      font-size: 26px;
+      color: var(--dark);
+      min-height: 36px;
+      transition: opacity .1s;
+    }
+
+    .result-name.spinning { color: var(--caramel); }
+
+    .result-name.winner {
+      color: var(--pink);
+      animation: pop .4s cubic-bezier(.3,1.6,.5,1) forwards;
+    }
+
+    @keyframes pop {
+      from { transform: scale(.85); opacity: .6; }
+      to   { transform: scale(1);   opacity: 1; }
+    }
+
+    /* ── Trophy badge ── */
+    .trophy {
+      font-size: 28px;
+      display: none;
+      animation: bounce 1s ease infinite alternate;
+    }
+    .trophy.show { display: block; }
+
+    @keyframes bounce {
+      from { transform: translateY(0); }
+      to   { transform: translateY(-6px); }
+    }
+
+    /* ── Button ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 26px;
+      background: linear-gradient(135deg, var(--caramel), #d4611c);
+      color: white;
+      border: none;
+      padding: 14px 32px;
+      border-radius: 99px;
+      cursor: pointer;
+      font-family: 'Nunito', sans-serif;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: .3px;
+      box-shadow: 0 6px 20px rgba(212,97,28,.35);
+      transition: transform .15s, box-shadow .15s, opacity .15s;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 28px rgba(212,97,28,.45);
+    }
+
+    .btn:active:not(:disabled) { transform: translateY(0); }
+
+    .btn:disabled {
+      opacity: .6;
+      cursor: not-allowed;
+    }
+
+    /* spinner icon */
+    .btn-icon { font-size: 18px; display: inline-block; }
+    .btn:not(:disabled):hover .btn-icon { animation: spin .6s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Footer ── */
+    footer {
+      margin-top: 28px;
+      font-size: 12px;
+      color: #c0a898;
+      font-weight: 600;
+      letter-spacing: 1px;
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="confetti-canvas"></canvas>
+
+<div class="card">
+  <span class="cake-icon"></span>
+  <h1>Zaira Sigana</h1>
+  <p class="subtitle">Sorteio de Bolos</p>
+
+  <div class="participants" id="tags"></div>
+
+  <div class="result-box" id="result-box">
+    <span class="result-label">Próximo vencedor</span>
+    <div class="result-name" id="result-name">Quem será?</div>
+    <span class="trophy" id="trophy">🏆</span>
+  </div>
+
+  <button class="btn" id="btn" onclick="sortear()">
+    <span class="btn-icon">🎰</span>
+    Sortear Vencedor
+  </button>
+</div>
+
+<footer>✨ Boa sorte a todos! ✨</footer>
+
+<script>
+  /* ─── Participants ─── */
+  const nomes = [
+    "Albino Kassuata",
+    "Del Nanny",
+    "Manuel",
+    "Adilson"
+  ];
+
+  /* ─── Build tag pills ─── */
+  const tagsEl = document.getElementById("tags");
+  const tagEls = {};
+  nomes.forEach(nome => {
+    const t = document.createElement("span");
+    t.className = "tag";
+    t.id = "tag-" + nome;
+    t.textContent = nome;
+    tagsEl.appendChild(t);
+    tagEls[nome] = t;
+  });
+
+  /* ─── Raffle logic ─── */
+  let intervalo;
+
+  function sortear() {
+    const resultName = document.getElementById("result-name");
+    const resultBox  = document.getElementById("result-box");
+    const trophy     = document.getElementById("trophy");
+    const btn        = document.getElementById("btn");
+
+    btn.disabled = true;
+    trophy.classList.remove("show");
+    resultBox.classList.add("active");
+    resultName.className = "result-name spinning";
+
+    // reset all tags
+    Object.values(tagEls).forEach(t => t.classList.remove("highlight"));
+
+    let ticks = 0;
+    const totalTicks = 22;
+
+    intervalo = setInterval(() => {
+      const idx = Math.floor(Math.random() * nomes.length);
+      const nome = nomes[idx];
+
+      resultName.textContent = nome;
+
+      // highlight current tag
+      Object.values(tagEls).forEach(t => t.classList.remove("highlight"));
+      tagEls[nome].classList.add("highlight");
+
+      ticks++;
+
+      if (ticks >= totalTicks) {
+        clearInterval(intervalo);
+
+        const vencedor = nomes[Math.floor(Math.random() * nomes.length)];
+        Object.values(tagEls).forEach(t => t.classList.remove("highlight"));
+        tagEls[vencedor].classList.add("highlight");
+
+        resultName.className = "result-name winner";
+        resultName.textContent = vencedor;
+        trophy.classList.add("show");
+
+        launchConfetti();
+
+        btn.disabled = false;
+      }
+    }, 110);
+  }
+
+  /* ─── Confetti ─── */
+  function launchConfetti() {
+    const canvas = document.getElementById("confetti-canvas");
+    const ctx = canvas.getContext("2d");
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const colors = ["#e8883a","#f9c74f","#f4608b","#52c47a","#5ba4f5","#c778e0"];
+    const pieces = Array.from({ length: 120 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * -canvas.height,
+      r: 5 + Math.random() * 7,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      rot: Math.random() * Math.PI * 2,
+      vx: (Math.random() - .5) * 3,
+      vy: 2 + Math.random() * 4,
+      vr: (Math.random() - .5) * .15,
+    }));
+
+    let frame;
+    let life = 0;
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      pieces.forEach(p => {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = Math.max(0, 1 - life / 160);
+        ctx.fillRect(-p.r / 2, -p.r / 2, p.r, p.r * 2);
+        ctx.restore();
+
+        p.x  += p.vx;
+        p.y  += p.vy;
+        p.rot += p.vr;
+      });
+
+      life++;
+      if (life < 180) frame = requestAnimationFrame(draw);
+      else ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    cancelAnimationFrame(frame);
+    draw();
+  }
+</script>
+</body>
+</html>
